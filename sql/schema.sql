@@ -1,0 +1,6 @@
+﻿CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE TABLE IF NOT EXISTS wallet_accounts (user_id UUID PRIMARY KEY, balance_cents BIGINT NOT NULL DEFAULT 0, hold_cents BIGINT NOT NULL DEFAULT 0, currency CHAR(3) NOT NULL DEFAULT 'MXN', updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS wallet_ledger (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL, operation_id TEXT NOT NULL, type TEXT NOT NULL CHECK (type IN ('HOLD','CAPTURE','REFUND','ADJUST','PAYOUT','REVERSAL')), amount_cents BIGINT NOT NULL, currency CHAR(3) NOT NULL DEFAULT 'MXN', related_reservation UUID, metadata JSONB DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(operation_id));
+CREATE INDEX IF NOT EXISTS idx_ledger_user ON wallet_ledger(user_id);
+CREATE INDEX IF NOT EXISTS idx_ledger_resv ON wallet_ledger(related_reservation);
+CREATE TABLE IF NOT EXISTS wallet_holds (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), operation_id TEXT NOT NULL UNIQUE, user_id UUID NOT NULL, amount_cents BIGINT NOT NULL CHECK (amount_cents >= 0), currency CHAR(3) NOT NULL DEFAULT 'MXN', reservation_id UUID, is_released BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), released_at TIMESTAMPTZ);
